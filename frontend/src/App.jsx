@@ -12,6 +12,7 @@ import PanelInventario from './pages/panel/PanelInventario.jsx'
 import PanelSolicitudes from './pages/panel/PanelSolicitudes.jsx'
 import PanelVentas from './pages/panel/PanelVentas.jsx'
 import NoEncontrada from './pages/NoEncontrada.jsx'
+import PanelReportes from './pages/panel/PanelReportes.jsx'
 
 
 export default function App() {
@@ -32,6 +33,7 @@ export default function App() {
             <Route path="inventario" element={<PanelInventario />} />
             <Route path="solicitudes" element={<PanelSolicitudes />} />
             <Route path="ventas" element={<PanelVentas />} />
+            <Route path="reportes" element={<PanelReportes />} />
           </Route>
         </Route>
 
