@@ -1,11 +1,12 @@
 import { NavLink, Outlet } from 'react-router-dom'
-import { CalendarClock, Car } from 'lucide-react'
+import { CalendarClock, Car, Receipt } from 'lucide-react'
 import { useAuthStore } from '../../store/useAuthStore'
+
 
 // Secciones del panel interno. Cada paso nuevo agrega una línea aquí.
 const secciones = [
   { to: '/panel/inventario', texto: 'Inventario', Icono: Car },
-  { to: '/panel/solicitudes', texto: 'Pruebas de conducción', Icono: CalendarClock },
+  { to: '/panel/ventas', texto: 'Ventas y financiamiento', Icono: Receipt },
 ]
 
 const claseLink = ({ isActive }) =>

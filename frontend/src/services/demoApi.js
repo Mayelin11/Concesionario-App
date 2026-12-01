@@ -3,6 +3,8 @@ import vehiculosJson from '../demo/vehiculos.json'
 import vehiculosExtra from '../demo/vehiculosExtra.json'
 import galerias from '../demo/galerias'
 import especificaciones from '../demo/especificaciones'
+import { ENTIDADES, PLAZOS, cuotaMensual } from '../utils/financiamiento'
+import { TASA_DOLAR } from '../utils/formato'
 
 // Modo demostración: simula el backend con datos del navegador (sin servidor).
 // Las cuentas y solicitudes creadas se guardan en localStorage de quien visita la página.
@@ -174,6 +176,48 @@ function solicitudesDeEjemplo(vehiculos) {
   ]
 }
 
+// Ventas de ejemplo (vehículos que ya salieron del inventario), con fechas relativas a hoy.
+function ventasDeEjemplo() {
+  const fecha = (dias) => {
+    const d = new Date()
+    d.setDate(d.getDate() + dias)
+    const mes = String(d.getMonth() + 1).padStart(2, '0')
+    const dia = String(d.getDate()).padStart(2, '0')
+    return `${d.getFullYear()}-${mes}-${dia}`
+  }
+  const financiar = (precioUSD, entidad, plazo) => {
+    const precioRD = Math.round(precioUSD * TASA_DOLAR)
+    const inicial = Math.round((precioRD * 0.2) / 10000) * 10000
+    const e = ENTIDADES.find((x) => x.nombre === entidad)
+    return {
+      entidad,
+      tasa: e.tasa,
+      plazo,
+      inicial,
+      financiado: precioRD - inicial,
+      cuota: Math.round(cuotaMensual(precioRD - inicial, e.tasa, plazo)),
+    }
+  }
+  const base = (id, dias, vehiculo, precioUSD, cliente, telefono, extra) => ({
+    id, fecha: fecha(dias), vehiculoId: null, vehiculo, correo: '', precioUSD, tasaCambio: TASA_DOLAR,
+    precioRD: Math.round(precioUSD * TASA_DOLAR), cliente, telefono, vendedor: 'Vendedor de prueba', ...extra,
+  })
+  return [
+    base(801, -12, 'Hyundai Elantra 2020', 19800, 'María Fernández', '809-555-0121', {
+      formaPago: 'Financiamiento', financiamiento: financiar(19800, 'Banco Popular', 60),
+      entrega: 'Entrega a domicilio', direccionEntrega: 'Calle Las Palmas #8, Ensanche Ozama', fechaEntrega: fecha(-9), estado: 'Entregada',
+    }),
+    base(802, -6, 'Kia Rio 2021', 17500, 'Pedro Santana', '829-555-0166', {
+      formaPago: 'Contado', financiamiento: null,
+      entrega: 'Retiro en el concesionario', direccionEntrega: '', fechaEntrega: '', estado: 'Entregada',
+    }),
+    base(803, -2, 'Nissan Kicks 2022', 21900, 'Rosa Jiménez', '849-555-0190', {
+      formaPago: 'Financiamiento', financiamiento: financiar(21900, 'Concesionario', 48),
+      entrega: 'Entrega a domicilio', direccionEntrega: 'Av. Charles de Gaulle #52, Santo Domingo Este', fechaEntrega: fecha(1), estado: 'Registrada',
+    }),
+  ]
+}
+
 function manejar(metodo, ruta, body, cabeceras) {
   const datos = leer()
   const vehiculos = datos.vehiculos
@@ -326,6 +370,104 @@ function manejar(metodo, ruta, body, cabeceras) {
     s.estado = body.estado
     guardar()
     return { status: 200, data: s }
+  }
+    // ---------- Ventas y financiamiento (solo personal) ----------
+  if (metodo === 'get' && ruta === '/ventas') {
+    const u = usuarioDe(cabeceras)
+    if (!u) return error(401, 'Debes iniciar sesión')
+    if (!PERSONAL.includes(u.rol)) return error(403, 'No tienes permiso para esta acción')
+    datos.ventas = datos.ventas || []
+
+    // La primera vez se agregan ventas de ejemplo para que el panel no se vea vacío.
+    if (!datos.ventasEjemplo) {
+      datos.ventas.push(...ventasDeEjemplo())
+      datos.ventasEjemplo = true
+      guardar()
+    }
+    return { status: 200, data: datos.ventas }
+  }
+
+  if (metodo === 'post' && ruta === '/ventas') {
+    const u = usuarioDe(cabeceras)
+    if (!u) return error(401, 'Debes iniciar sesión')
+    if (!PERSONAL.includes(u.rol)) return error(403, 'No tienes permiso para esta acción')
+    datos.ventas = datos.ventas || []
+
+    const v = vehiculos.find((x) => x.id === body.vehiculoId)
+    if (!v) return error(404, 'Selecciona un vehículo')
+    if (v.status === 'Vendido') return error(409, 'Ese vehículo ya fue vendido')
+    if (String(body.nombre || '').trim().length < 3) return error(400, 'El nombre del cliente es muy corto')
+    if (!/^[0-9+\-\s()]{7,20}$/.test(String(body.telefono || '').trim())) return error(400, 'Teléfono no válido')
+    const correo = String(body.correo || '').trim()
+    if (correo && !/^\S+@\S+\.\S+$/.test(correo)) return error(400, 'Correo no válido')
+    if (!['Contado', 'Financiamiento'].includes(body.formaPago)) return error(400, 'Forma de pago no válida')
+    if (!['Entrega a domicilio', 'Retiro en el concesionario'].includes(body.entrega))
+      return error(400, 'Tipo de entrega no válido')
+
+    const precioRD = Math.round(v.price * TASA_DOLAR)
+    let financiamiento = null
+    if (body.formaPago === 'Financiamiento') {
+      const e = ENTIDADES.find((x) => x.nombre === body.entidad)
+      if (!e) return error(400, 'Selecciona la entidad que financia')
+      if (!PLAZOS.includes(Number(body.plazo))) return error(400, 'Plazo no válido')
+      const inicial = Number(body.inicial) || 0
+      if (inicial < 0 || inicial > precioRD * 0.9)
+        return error(400, 'La inicial no puede ser mayor al 90% del precio')
+      const financiado = precioRD - inicial
+      financiamiento = {
+        entidad: e.nombre,
+        tasa: e.tasa,
+        plazo: Number(body.plazo),
+        inicial,
+        financiado,
+        cuota: Math.round(cuotaMensual(financiado, e.tasa, Number(body.plazo))),
+      }
+    }
+
+    const domicilio = body.entrega === 'Entrega a domicilio'
+    if (domicilio) {
+      if (String(body.direccionEntrega || '').trim().length < 5) return error(400, 'Escribe la dirección de entrega')
+      if (!(typeof body.fechaEntrega === 'string' && body.fechaEntrega >= hoy()))
+        return error(400, 'Selecciona una fecha de entrega válida')
+    }
+
+    const venta = {
+      id: Math.max(0, ...datos.ventas.map((x) => x.id)) + 1,
+      fecha: hoy(),
+      vehiculoId: v.id,
+      vehiculo: v.name,
+      cliente: String(body.nombre).trim(),
+      telefono: String(body.telefono).trim(),
+      correo,
+      precioUSD: v.price,
+      tasaCambio: TASA_DOLAR,
+      precioRD,
+      formaPago: body.formaPago,
+      financiamiento,
+      entrega: body.entrega,
+      direccionEntrega: domicilio ? String(body.direccionEntrega).trim() : '',
+      fechaEntrega: domicilio ? body.fechaEntrega : '',
+      vendedor: u.nombre,
+      estado: 'Registrada',
+    }
+    datos.ventas.push(venta)
+    v.status = 'Vendido'
+    guardar()
+    return { status: 201, data: venta }
+  }
+
+  if (metodo === 'patch' && /^\/ventas\/\d+$/.test(ruta)) {
+    const u = usuarioDe(cabeceras)
+    if (!u) return error(401, 'Debes iniciar sesión')
+    if (!PERSONAL.includes(u.rol)) return error(403, 'No tienes permiso para esta acción')
+    const venta = (datos.ventas || []).find((x) => x.id === Number(ruta.split('/')[2]))
+    if (!venta) return error(404, 'Venta no encontrada')
+    if (venta.estado !== 'Registrada' || body.estado !== 'Entregada')
+      return error(409, 'Solo se puede marcar como entregada una venta registrada')
+
+    venta.estado = 'Entregada'
+    guardar()
+    return { status: 200, data: venta }
   }
 
   return error(404, 'Ruta no encontrada')
