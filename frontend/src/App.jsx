@@ -9,6 +9,7 @@ import Registro from './pages/Registro.jsx'
 import Login from './pages/Login.jsx'
 import PanelLayout from './components/panel/PanelLayout.jsx'
 import PanelInventario from './pages/panel/PanelInventario.jsx'
+import PanelSolicitudes from './pages/panel/PanelSolicitudes.jsx'
 import NoEncontrada from './pages/NoEncontrada.jsx'
 
 export default function App() {
@@ -27,6 +28,7 @@ export default function App() {
           <Route path="panel" element={<PanelLayout />}>
             <Route index element={<Navigate to="inventario" replace />} />
             <Route path="inventario" element={<PanelInventario />} />
+            <Route path="solicitudes" element={<PanelSolicitudes />} />
           </Route>
         </Route>
 

@@ -155,6 +155,25 @@ function armarSpecs(s = {}) {
   }
 }
 
+
+
+function solicitudesDeEjemplo(vehiculos) {
+  const fecha = (dias) => {
+    const d = new Date()
+    d.setDate(d.getDate() + dias)
+    const mes = String(d.getMonth() + 1).padStart(2, '0')
+    const dia = String(d.getDate()).padStart(2, '0')
+    return `${d.getFullYear()}-${mes}-${dia}`
+  }
+  const nombreDe = (id) => vehiculos.find((v) => v.id === id)?.name || 'Vehículo'
+  return [
+    { id: 901, vehiculoId: 1, vehiculo: nombreDe(1), fecha: fecha(1), hora: '10:30 AM', lugar: 'Mi casa', direccion: 'Calle Duarte #45, Los Mameyes, Santo Domingo Este', nombre: 'Carlos Méndez', telefono: '809-555-0142', estado: 'Pendiente' },
+    { id: 902, vehiculoId: 3, vehiculo: nombreDe(3), fecha: fecha(2), hora: '2:00 PM', lugar: 'Mi trabajo', direccion: 'Av. Venezuela #120, Ensanche Ozama', nombre: 'Laura Peña', telefono: '829-555-0188', estado: 'Confirmada' },
+    { id: 903, vehiculoId: 11, vehiculo: nombreDe(11), fecha: fecha(3), hora: '9:00 AM', lugar: 'Otro punto acordado', direccion: 'Parque Mirador del Este, entrada principal', nombre: 'José Ramírez', telefono: '849-555-0110', estado: 'Pendiente' },
+    { id: 904, vehiculoId: 12, vehiculo: nombreDe(12), fecha: fecha(-1), hora: '3:30 PM', lugar: 'Mi casa', direccion: 'Calle 5 #12, Urb. Italia, San Isidro', nombre: 'Ana Castillo', telefono: '809-555-0173', estado: 'Realizada' },
+  ]
+}
+
 function manejar(metodo, ruta, body, cabeceras) {
   const datos = leer()
   const vehiculos = datos.vehiculos
@@ -273,6 +292,40 @@ function manejar(metodo, ruta, body, cabeceras) {
   if (metodo === 'get' && ruta === '/auth/yo') {
     const usuario = usuarioDe(cabeceras)
     return usuario ? { status: 200, data: usuarioPublico(usuario) } : error(401, 'Debes iniciar sesión')
+  }
+
+    // ---------- Solicitudes de prueba de conducción (solo personal) ----------
+  if (metodo === 'get' && ruta === '/pruebas-conduccion') {
+    const u = usuarioDe(cabeceras)
+    if (!u) return error(401, 'Debes iniciar sesión')
+    if (!PERSONAL.includes(u.rol)) return error(403, 'No tienes permiso para esta acción')
+
+    // La primera vez se agregan solicitudes de ejemplo para que el panel no se vea vacío.
+    if (!datos.solicitudesEjemplo) {
+      datos.solicitudes.push(...solicitudesDeEjemplo(vehiculos))
+      datos.solicitudesEjemplo = true
+      guardar()
+    }
+    return { status: 200, data: datos.solicitudes }
+  }
+
+  if (metodo === 'patch' && /^\/pruebas-conduccion\/\d+$/.test(ruta)) {
+    const u = usuarioDe(cabeceras)
+    if (!u) return error(401, 'Debes iniciar sesión')
+    if (!PERSONAL.includes(u.rol)) return error(403, 'No tienes permiso para esta acción')
+    const s = datos.solicitudes.find((x) => x.id === Number(ruta.split('/')[2]))
+    if (!s) return error(404, 'Solicitud no encontrada')
+
+    const permitidos = {
+      Pendiente: ['Confirmada', 'Cancelada'],
+      Confirmada: ['Realizada', 'Cancelada'],
+    }
+    if (!(permitidos[s.estado] || []).includes(body.estado))
+      return error(409, `No se puede pasar de ${s.estado} a ${body.estado}`)
+
+    s.estado = body.estado
+    guardar()
+    return { status: 200, data: s }
   }
 
   return error(404, 'Ruta no encontrada')
