@@ -1,25 +1,24 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { Check } from 'lucide-react'
 import CalculadoraCuota from '../components/CalculadoraCuota'
 import Galeria from '../components/Galeria'
 import { getVehiculo } from '../services/vehiculosService'
 import { dinero, pesos } from '../utils/formato'
 
-// Una tarjeta con un dato; si no hay valor muestra una raya.
-function Dato({ etiqueta, valor }) {
+// Una fila de la ficha técnica: etiqueta a la izquierda, valor a la derecha.
+function Fila({ etiqueta, valor }) {
   return (
-    <div className="rounded-lg border border-borde bg-superficie p-3">
-      <dt className="text-xs text-suave">{etiqueta}</dt>
-      <dd className="text-sm text-texto">{valor || '—'}</dd>
+    <div className="flex justify-between gap-4 border-b border-borde py-2 text-sm">
+      <dt className="text-suave">{etiqueta}</dt>
+      <dd className="text-right text-texto">{valor || '—'}</dd>
     </div>
   )
 }
 
 function Bloque({ titulo, children }) {
   return (
-    <div className="space-y-3">
-      <h2 className="text-lg font-semibold text-texto">{titulo}</h2>
+    <div>
+      <h2 className="mb-2 border-b-2 border-texto/80 pb-1 text-base font-semibold text-texto">{titulo}</h2>
       {children}
     </div>
   )
@@ -78,37 +77,38 @@ export default function DetalleVehiculo() {
           <p className="pt-2 text-suave">{v.description}</p>
         </div>
 
-        <Bloque titulo="Datos principales">
-          <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-            <Dato etiqueta="Año" valor={v.year} />
-            <Dato etiqueta="Condición" valor={v.condition} />
-            <Dato etiqueta="Kilometraje" valor={v.mileage} />
-            <Dato etiqueta="Tipo de vehículo" valor={v.type} />
-            <Dato etiqueta="Puertas" valor={e.doors} />
-            <Dato etiqueta="Pasajeros" valor={e.seats} />
-            <Dato etiqueta="Color exterior (pintura)" valor={e.color} />
-            <Dato etiqueta="Color interior" valor={e.interiorColor} />
-            <Dato etiqueta="Estado" valor={v.status} />
-          </dl>
-        </Bloque>
+        <div className="grid gap-x-10 gap-y-8 md:grid-cols-2">
+          <Bloque titulo="Datos del vehículo">
+            <dl>
+              <Fila etiqueta="Año" valor={v.year} />
+              <Fila etiqueta="Condición" valor={v.condition} />
+              <Fila etiqueta="Kilometraje" valor={v.mileage} />
+              <Fila etiqueta="Tipo" valor={v.type} />
+              <Fila etiqueta="Puertas" valor={e.doors} />
+              <Fila etiqueta="Pasajeros" valor={e.seats} />
+              <Fila etiqueta="Pintura" valor={e.color} />
+              <Fila etiqueta="Interior" valor={e.interiorColor} />
+              <Fila etiqueta="Estado" valor={v.status} />
+            </dl>
+          </Bloque>
 
-        <Bloque titulo="Motor y mecánica">
-          <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-            <Dato etiqueta="Tracción" valor={e.drivetrain} />
-            <Dato etiqueta="Motor" valor={e.engine} />
-            <Dato etiqueta="Potencia" valor={e.power} />
-            <Dato etiqueta="Transmisión" valor={v.transmission} />
-            <Dato etiqueta="Combustible" valor={v.fuel} />
-            <Dato etiqueta="Marca" valor={v.brand} />
-          </dl>
-        </Bloque>
+          <Bloque titulo="Motor y mecánica">
+            <dl>
+              <Fila etiqueta="Tracción" valor={e.drivetrain} />
+              <Fila etiqueta="Motor" valor={e.engine} />
+              <Fila etiqueta="Potencia" valor={e.power} />
+              <Fila etiqueta="Transmisión" valor={v.transmission} />
+              <Fila etiqueta="Combustible" valor={v.fuel} />
+              <Fila etiqueta="Marca" valor={v.brand} />
+            </dl>
+          </Bloque>
+        </div>
 
         {e.features?.length > 0 && (
           <Bloque titulo="Equipamiento">
-            <ul className="grid gap-2 sm:grid-cols-2">
+            <ul className="columns-1 gap-10 pt-1 text-sm text-texto sm:columns-2">
               {e.features.map((f) => (
-                <li key={f} className="flex items-start gap-2 text-sm text-texto">
-                  <Check size={16} className="mt-0.5 shrink-0 text-marca-claro" />
+                <li key={f} className="break-inside-avoid border-b border-borde py-2">
                   {f}
                 </li>
               ))}
@@ -117,7 +117,7 @@ export default function DetalleVehiculo() {
         )}
 
         <Bloque titulo="Ubicación y entrega">
-          <p className="text-sm text-suave">
+          <p className="pt-1 text-sm text-suave">
             Disponible en {v.location}.{' '}
             {v.condition === 'Nuevo'
               ? 'Los vehículos nuevos se entregan en la casa del cliente.'
