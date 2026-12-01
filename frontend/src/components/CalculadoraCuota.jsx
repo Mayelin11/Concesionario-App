@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import Campo, { claseInput } from './Campo'
-import { dinero } from '../utils/formato'
+import { TASA_DOLAR, pesosDirecto } from '../utils/formato'
 
 const opciones = [
   { nombre: 'Concesionario', tasa: 12.5 },
@@ -17,18 +17,27 @@ function cuotaMensual(monto, tasaAnual, meses) {
   return (monto * r) / (1 - Math.pow(1 + r, -meses))
 }
 
+// "precio" llega en dólares; la calculadora trabaja toda en pesos dominicanos.
 export default function CalculadoraCuota({ precio }) {
+  const precioRD = Math.round(precio * TASA_DOLAR)
+
   const [entidad, setEntidad] = useState(0)
   const [plazo, setPlazo] = useState(60)
-  const [inicial, setInicial] = useState(Math.round(precio * 0.2))
+  const [inicial, setInicial] = useState(Math.round((precioRD * 0.2) / 10000) * 10000)
 
-  const maxInicial = Math.round(precio * 0.4)
+  const maxInicial = Math.round((precioRD * 0.4) / 10000) * 10000
   const tasa = opciones[entidad].tasa
-  const cuota = cuotaMensual(precio - inicial, tasa, plazo)
+  const financiado = precioRD - inicial
+  const cuota = cuotaMensual(financiado, tasa, plazo)
 
   return (
     <div className="space-y-4 rounded-xl border border-borde bg-superficie p-5">
       <h2 className="text-xl font-semibold text-texto">Calcula tu cuota</h2>
+
+      <div className="rounded-lg bg-fondo p-3 text-sm">
+        <p className="text-suave">Precio del vehículo en pesos</p>
+        <p className="text-lg font-semibold text-texto">{pesosDirecto(precioRD)}</p>
+      </div>
 
       <Campo etiqueta="Financiamiento con">
         <select
@@ -56,25 +65,27 @@ export default function CalculadoraCuota({ precio }) {
         </select>
       </Campo>
 
-      <Campo etiqueta={`Inicial: ${dinero(inicial)}`}>
+      <Campo etiqueta={`Inicial: ${pesosDirecto(inicial)}`}>
         <input
           type="range"
           min="0"
           max={maxInicial}
-          step="500"
+          step="10000"
           value={inicial}
           onChange={(e) => setInicial(Number(e.target.value))}
           className="w-full"
         />
       </Campo>
 
-      <div className="rounded-lg bg-fondo p-4 text-center">
+      <div className="space-y-1 rounded-lg bg-fondo p-4 text-center">
         <p className="text-sm text-suave">Cuota mensual estimada</p>
-        <p className="text-3xl font-bold text-marca-claro">{dinero(Math.round(cuota))}</p>
+        <p className="text-3xl font-bold text-marca-claro">{pesosDirecto(cuota)}</p>
+        <p className="text-xs text-suave">Monto a financiar: {pesosDirecto(financiado)}</p>
       </div>
 
       <p className="text-xs text-suave">
-        Cálculo de referencia. Las tasas y condiciones finales las confirma la entidad.
+        Cálculo de referencia en pesos dominicanos (RD$), con una tasa de RD${TASA_DOLAR} por US$1.
+        Las tasas y condiciones finales las confirma la entidad.
       </p>
     </div>
   )

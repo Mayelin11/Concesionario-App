@@ -1,4 +1,4 @@
-import { Route, Routes } from 'react-router-dom'
+import { Navigate, Route, Routes } from 'react-router-dom'
 import Layout from './components/Layout.jsx'
 import RutaProtegida from './components/RutaProtegida.jsx'
 import Inicio from './pages/Inicio.jsx'
@@ -7,7 +7,8 @@ import DetalleVehiculo from './pages/DetalleVehiculo.jsx'
 import PruebaConduccion from './pages/PruebaConduccion.jsx'
 import Registro from './pages/Registro.jsx'
 import Login from './pages/Login.jsx'
-import PanelInicio from './pages/panel/PanelInicio.jsx'
+import PanelLayout from './components/panel/PanelLayout.jsx'
+import PanelInventario from './pages/panel/PanelInventario.jsx'
 import NoEncontrada from './pages/NoEncontrada.jsx'
 
 export default function App() {
@@ -23,7 +24,10 @@ export default function App() {
 
         {/* Solo personal: administrador o vendedor */}
         <Route element={<RutaProtegida roles={['administrador', 'vendedor']} />}>
-          <Route path="panel" element={<PanelInicio />} />
+          <Route path="panel" element={<PanelLayout />}>
+            <Route index element={<Navigate to="inventario" replace />} />
+            <Route path="inventario" element={<PanelInventario />} />
+          </Route>
         </Route>
 
         <Route path="*" element={<NoEncontrada />} />
