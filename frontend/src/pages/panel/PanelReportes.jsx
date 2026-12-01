@@ -8,32 +8,33 @@ import { TASA_DOLAR, pesosDirecto } from '../../utils/formato'
 
 const MESES = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic']
 
+// Dato suelto: una línea gruesa arriba, el número grande y una nota pequeña.
 function Tarjeta({ titulo, valor, nota }) {
   return (
-    <div className="rounded-xl border border-borde bg-superficie p-4">
+    <div className="border-t-2 border-texto/80 pt-2">
       <p className="text-xs text-suave">{titulo}</p>
-      <p className="text-xl font-bold text-texto">{valor}</p>
-      {nota && <p className="mt-1 text-xs text-suave">{nota}</p>}
+      <p className="text-2xl font-semibold tabular-nums text-texto">{valor}</p>
+      {nota && <p className="text-xs text-suave">{nota}</p>}
     </div>
   )
 }
 
-// Gráfico de barras horizontales hecho con CSS: cada dato trae etiqueta, valor y texto a mostrar.
+// Barras horizontales delgadas, sin caja alrededor: cada dato trae etiqueta, valor y texto.
 function Barras({ titulo, datos }) {
   const max = Math.max(1, ...datos.map((d) => d.valor))
   return (
-    <div className="rounded-xl border border-borde bg-superficie p-5">
-      <h2 className="mb-4 font-semibold text-texto">{titulo}</h2>
+    <div>
+      <h2 className="mb-3 border-b border-borde pb-1 text-base font-semibold text-texto">{titulo}</h2>
       {datos.length === 0 && <p className="text-sm text-suave">Sin datos todavía.</p>}
       <div className="space-y-3">
         {datos.map((d) => (
           <div key={d.etiqueta}>
             <div className="mb-1 flex justify-between text-sm">
               <span className="text-texto">{d.etiqueta}</span>
-              <span className="text-suave">{d.texto}</span>
+              <span className="tabular-nums text-suave">{d.texto}</span>
             </div>
-            <div className="h-2.5 rounded-full bg-fondo">
-              <div className="h-2.5 rounded-full bg-marca" style={{ width: `${(d.valor / max) * 100}%` }} />
+            <div className="h-1.5 bg-borde">
+              <div className="h-1.5 bg-texto/80" style={{ width: `${(d.valor / max) * 100}%` }} />
             </div>
           </div>
         ))}
@@ -121,25 +122,25 @@ export default function PanelReportes() {
         <button
           onClick={exportar}
           disabled={ventas.length === 0}
-          className="flex items-center gap-2 rounded-lg border border-borde px-4 py-2 text-sm text-texto hover:bg-borde disabled:opacity-50"
+          className="flex items-center gap-2 rounded-md border border-borde px-4 py-2 text-sm text-texto hover:bg-borde disabled:opacity-50"
         >
           <Download size={16} /> Descargar ventas (CSV)
         </button>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-x-6 gap-y-5 lg:grid-cols-4">
         <Tarjeta titulo="Vehículos en venta" valor={enVenta.length} nota={`${vehiculos.length} en el catálogo`} />
         <Tarjeta titulo="Valor del inventario" valor={pesosDirecto(valorInventario)} />
         <Tarjeta titulo="Total vendido" valor={pesosDirecto(totalVendido)} nota={`${ventas.length} ventas`} />
         <Tarjeta titulo="Pruebas solicitadas" valor={solicitudes.length} />
       </div>
 
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-2 gap-x-6 gap-y-5">
         <Tarjeta titulo="Ventas con financiamiento" valor={`${pctFin}%`} nota={`${financiadas} de ${ventas.length}`} />
         <Tarjeta titulo="Ventas con entrega a domicilio" valor={`${pctDom}%`} nota={`${domicilio} de ${ventas.length}`} />
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid gap-x-10 gap-y-8 pt-2 lg:grid-cols-2">
         <Barras titulo="Inventario por estado" datos={porEstadoVeh} />
         <Barras titulo="Pruebas de conducción por estado" datos={porEstadoSol} />
         <Barras titulo="Ventas por forma de pago" datos={porPago} />
